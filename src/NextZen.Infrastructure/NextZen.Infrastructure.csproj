@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NextZen.Shared/NextZen.Shared.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Identity/NextZen.Modules.Identity.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Organization/NextZen.Modules.Organization.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Employees/NextZen.Modules.Employees.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Audit/NextZen.Modules.Audit.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Attendance/NextZen.Modules.Attendance.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Payroll/NextZen.Modules.Payroll.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Recruitment/NextZen.Modules.Recruitment.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Performance/NextZen.Modules.Performance.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Learning/NextZen.Modules.Learning.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Enterprise/NextZen.Modules.Enterprise.csproj" />
+  </ItemGroup>
+</Project>

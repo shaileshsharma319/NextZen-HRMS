@@ -1,0 +1,2 @@
+# Architecture
+NextZen HRMS is a multi-tenant modular monolith. Modules share audited entity primitives but own their aggregates. EF global filters enforce tenant boundaries; authorization policies enforce operation scope; reporting-tree services restrict manager access. PostgreSQL is authoritative, Redis supports distributed operations, local storage is an adapter, and external delivery/calendar/object-store/webhook/plugin contracts are provider-neutral.

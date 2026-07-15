@@ -1,0 +1,30 @@
+using Microsoft.EntityFrameworkCore;
+using NextZen.Infrastructure.Persistence;
+using NextZen.Modules.Attendance;
+
+namespace NextZen.Infrastructure.Attendance;
+
+public interface ILeaveManagementService
+{
+    Task<LeaveRequest> ApplyAsync(Guid employeeId,Guid leaveTypeId,DateOnly from,DateOnly to,bool halfDay,string? halfDayPeriod,string reason,string? documentPath,CancellationToken ct);
+    Task SetDecisionAsync(Guid requestId,string decision,string? reason,CancellationToken ct);
+    Task AdjustBalanceAsync(Guid employeeId,Guid leaveTypeId,int year,decimal quantity,string notes,CancellationToken ct);
+}
+public sealed class LeaveManagementService(AppDbContext db,ILeaveCalculator calculator,TimeProvider clock):ILeaveManagementService
+{
+    public async Task<LeaveRequest> ApplyAsync(Guid employeeId,Guid leaveTypeId,DateOnly from,DateOnly to,bool halfDay,string? halfDayPeriod,string reason,string? documentPath,CancellationToken ct)
+    {
+        var employee=await db.Employees.SingleOrDefaultAsync(x=>x.Id==employeeId,ct)??throw new KeyNotFoundException("Employee was not found.");
+        var policy=await db.LeavePolicies.Where(x=>x.LeaveTypeId==leaveTypeId&&x.CompanyId==employee.CompanyId&&x.IsActive&&x.EffectiveFrom<=from&&(x.EffectiveTo==null||x.EffectiveTo>=to)).OrderByDescending(x=>x.EffectiveFrom).FirstOrDefaultAsync(ct)??throw new InvalidOperationException("No applicable leave policy exists.");
+        if(await db.LeaveRequests.AnyAsync(x=>x.EmployeeId==employeeId&&x.Status!="Cancelled"&&x.Status!="Withdrawn"&&x.FromDate<=to&&x.ToDate>=from,ct))throw new InvalidOperationException("The leave request overlaps an existing request.");
+        if(await db.DailyAttendances.AnyAsync(x=>x.EmployeeId==employeeId&&x.AttendanceDate>=from&&x.AttendanceDate<=to&&x.IsLocked,ct))throw new InvalidOperationException("The requested period contains locked attendance.");
+        var holidays=await db.Holidays.Where(x=>x.Date>=from.AddDays(-7)&&x.Date<=to.AddDays(7)).Select(x=>x.Date).ToHashSetAsync(ct);
+        var assignments=await db.ShiftAssignments.Where(x=>x.EmployeeId==employeeId&&x.EffectiveFrom<=to.AddDays(7)&&(x.EffectiveTo==null||x.EffectiveTo>=from.AddDays(-7))).ToListAsync(ct);var shiftIds=assignments.Select(x=>x.ShiftId).Distinct().ToArray();var offs=await db.ShiftWeeklyOffs.Where(x=>shiftIds.Contains(x.ShiftId)).ToListAsync(ct);var weeklyOffs=new HashSet<DateOnly>();
+        for(var day=from.AddDays(-7);day<=to.AddDays(7);day=day.AddDays(1)){var assignment=assignments.Where(x=>x.EffectiveFrom<=day&&(x.EffectiveTo==null||x.EffectiveTo>=day)).OrderByDescending(x=>x.EffectiveFrom).FirstOrDefault();if(assignment is not null&&offs.Any(x=>x.ShiftId==assignment.ShiftId&&x.DayOfWeek==day.DayOfWeek&&(x.WeekOfMonth==0||x.WeekOfMonth==(day.Day-1)/7+1)))weeklyOffs.Add(day);}
+        var days=calculator.CalculateDays(policy,from,to,halfDay,holidays,weeklyOffs);if(policy.SupportingDocumentRequired&&days>=policy.SupportingDocumentAfterDays&&string.IsNullOrWhiteSpace(documentPath))throw new InvalidOperationException("A supporting document is required.");if(!string.IsNullOrWhiteSpace(documentPath)&&!await db.EmployeeDocuments.AnyAsync(x=>x.EmployeeId==employeeId&&x.StorageName==documentPath,ct))throw new InvalidOperationException("Supporting document is unavailable.");
+        var balance=await db.LeaveBalances.SingleOrDefaultAsync(x=>x.EmployeeId==employeeId&&x.LeaveTypeId==leaveTypeId&&x.Year==from.Year,ct)??new LeaveBalance{TenantId=employee.TenantId,EmployeeId=employeeId,LeaveTypeId=leaveTypeId,Year=from.Year};if(!policy.AllowNegativeBalance&&balance.Available<days)throw new InvalidOperationException("Insufficient leave balance.");
+        var request=new LeaveRequest{TenantId=employee.TenantId,EmployeeId=employeeId,LeaveTypeId=leaveTypeId,FromDate=from,ToDate=to,RequestedDays=days,IsHalfDay=halfDay,HalfDayPeriod=halfDayPeriod,Reason=reason,SupportingDocumentPath=documentPath};balance.Pending+=days;if(db.Entry(balance).State==EntityState.Detached)db.LeaveBalances.Add(balance);db.LeaveRequests.Add(request);await db.SaveChangesAsync(ct);return request;
+    }
+    public async Task SetDecisionAsync(Guid requestId,string decision,string? reason,CancellationToken ct){var request=await db.LeaveRequests.SingleOrDefaultAsync(x=>x.Id==requestId,ct)??throw new KeyNotFoundException("Leave request was not found.");if(request.Status!="Pending")throw new InvalidOperationException("Leave request is no longer pending.");if(decision is not("Approved" or "Rejected"))throw new InvalidOperationException("Unsupported leave decision.");var balance=await db.LeaveBalances.SingleAsync(x=>x.EmployeeId==request.EmployeeId&&x.LeaveTypeId==request.LeaveTypeId&&x.Year==request.FromDate.Year,ct);balance.Pending-=request.RequestedDays;if(decision=="Approved")balance.Used+=request.RequestedDays;request.Status=decision;db.LeaveBalanceLedger.Add(new LeaveBalanceLedger{TenantId=request.TenantId,EmployeeId=request.EmployeeId,LeaveTypeId=request.LeaveTypeId,LeaveRequestId=request.Id,TransactionDate=DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime),TransactionType=decision,Quantity=decision=="Approved"?-request.RequestedDays:0,BalanceAfter=balance.Available,Notes=reason});await db.SaveChangesAsync(ct);}
+    public async Task AdjustBalanceAsync(Guid employeeId,Guid leaveTypeId,int year,decimal quantity,string notes,CancellationToken ct){var employee=await db.Employees.SingleAsync(x=>x.Id==employeeId,ct);var balance=await db.LeaveBalances.SingleOrDefaultAsync(x=>x.EmployeeId==employeeId&&x.LeaveTypeId==leaveTypeId&&x.Year==year,ct)??new LeaveBalance{TenantId=employee.TenantId,EmployeeId=employeeId,LeaveTypeId=leaveTypeId,Year=year};balance.Accrued+=quantity;if(db.Entry(balance).State==EntityState.Detached)db.LeaveBalances.Add(balance);db.LeaveBalanceLedger.Add(new LeaveBalanceLedger{TenantId=employee.TenantId,EmployeeId=employeeId,LeaveTypeId=leaveTypeId,TransactionDate=DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime),TransactionType="Adjustment",Quantity=quantity,BalanceAfter=balance.Available,Notes=notes});await db.SaveChangesAsync(ct);}
+}

@@ -1,0 +1,9 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace NextZen.Api.Controllers;
+
+public sealed record EmployeeResponse(Guid Id, string EmployeeNumber, string FirstName, string LastName, string WorkEmail, string? PersonalEmail, string? Phone, string? Gender, DateOnly? DateOfBirth, DateOnly JoiningDate, string Status, bool IsActive, Guid CompanyId, Guid? BranchId, Guid? DepartmentId, Guid? DesignationId, Guid? ManagerId, Guid? EmploymentTypeId, Guid? GradeId, Guid? CostCentreId, Guid? WorkLocationId, string? Address, string? City, string? State, string? PostalCode, DateOnly? ProbationEndDate, DateOnly? ConfirmationDate, DateOnly? ResignationDate, DateOnly? LastWorkingDate, string? ExitReason, Guid ConcurrencyToken);
+public sealed record EmployeeRequest(Guid CompanyId, Guid? BranchId, Guid? DepartmentId, Guid? DesignationId, Guid? ManagerId, Guid? EmploymentTypeId, Guid? GradeId, Guid? CostCentreId, Guid? WorkLocationId, [Required, MaxLength(100)] string FirstName, [Required, MaxLength(100)] string LastName, [Required, EmailAddress, MaxLength(256)] string WorkEmail, string? PersonalEmail, string? Phone, string? Gender, DateOnly? DateOfBirth, DateOnly JoiningDate, string? Address, string? City, string? State, string? PostalCode, DateOnly? ProbationEndDate, Guid? ConcurrencyToken = null);
+public sealed record EmployeeQuery(string? Search, Guid? CompanyId, Guid? BranchId, Guid? DepartmentId, Guid? DesignationId, Guid? ManagerId, string? Status, bool? IsActive, string Sort = "employeeNumber", bool Descending = false, int Page = 1, int PageSize = 25);
+public sealed record EmploymentChangeRequest(Guid? BranchId, Guid? DepartmentId, Guid? DesignationId, Guid? ManagerId, [Required] string ChangeType, DateOnly EffectiveDate, string? Reason, Guid ConcurrencyToken);
+public sealed record StatusChangeRequest([Required] string Status, DateOnly EffectiveDate, string? Reason, DateOnly? LastWorkingDate, Guid ConcurrencyToken);

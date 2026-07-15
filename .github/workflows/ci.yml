@@ -1,0 +1,52 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24', cache: npm, cache-dependency-path: src/NextZen.Web/package-lock.json }
+      - run: dotnet restore NextZen-HRMS.sln
+      - run: dotnet build NextZen-HRMS.sln -c Release --no-restore --warnaserror
+      - run: dotnet test NextZen-HRMS.sln -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults
+      - run: dotnet tool restore
+      - run: dotnet ef migrations has-pending-model-changes --project src/NextZen.Infrastructure --startup-project src/NextZen.Api
+      - run: dotnet list NextZen-HRMS.sln package --vulnerable --include-transitive
+      - run: npm ci
+        working-directory: src/NextZen.Web
+      - run: npm run test -- --run
+        working-directory: src/NextZen.Web
+      - run: npm run build
+        working-directory: src/NextZen.Web
+      - run: npm audit --audit-level=high
+        working-directory: src/NextZen.Web
+      - name: Generate ephemeral Compose validation secrets
+        shell: bash
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "REDIS_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "JWT_KEY=$(openssl rand -base64 64 | tr -d '\n')" >> "$GITHUB_ENV"
+          echo "SEED_SUPERADMIN_EMAIL=ci-admin@example.invalid" >> "$GITHUB_ENV"
+          echo "SEED_SUPERADMIN_PASSWORD=Ci-$(openssl rand -hex 16)!aA1" >> "$GITHUB_ENV"
+          echo "WEB_ORIGIN=http://localhost:8080" >> "$GITHUB_ENV"
+          echo "SMTP_HOST=localhost" >> "$GITHUB_ENV"
+          echo "SMTP_FROM_ADDRESS=ci@example.invalid" >> "$GITHUB_ENV"
+          echo "PASSWORD_RESET_URL=http://localhost:8080/reset-password" >> "$GITHUB_ENV"
+      - run: docker compose config
+      - run: docker compose build
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: image
+          image-ref: nextzen-hrms-api:latest
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-artifacts
+          path: |
+            src/NextZen.Web/dist
+            TestResults
+          if-no-files-found: error

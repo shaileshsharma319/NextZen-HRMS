@@ -1,0 +1,2 @@
+# Developer guide
+The solution is a .NET modular monolith with PostgreSQL/EF Core, Redis and Vue. Domain models live under `src/Modules`; persistence/services under `NextZen.Infrastructure`; HTTP DTOs/controllers under `NextZen.Api`; Vue routes/views under `NextZen.Web`. Every tenant entity must implement `ITenantEntity`, receive a global filter, use UTC timestamps, decimal business values, concurrency tokens, cancellation tokens, permission policies and metadata-only audits.

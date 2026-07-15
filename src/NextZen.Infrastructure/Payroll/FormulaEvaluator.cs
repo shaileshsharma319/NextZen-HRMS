@@ -1,0 +1,8 @@
+using System.Globalization;
+namespace NextZen.Infrastructure.Payroll;
+public interface IFormulaEvaluator{decimal Evaluate(string formula,IReadOnlyDictionary<string,decimal> values);}
+public sealed class FormulaEvaluator:IFormulaEvaluator
+{
+    public decimal Evaluate(string formula,IReadOnlyDictionary<string,decimal> values){var p=new Parser(formula,values);var result=p.Expression();p.End();return result;}
+    private sealed class Parser(string text,IReadOnlyDictionary<string,decimal> values){private int _i;public decimal Expression(){var v=Term();while(true){Skip();if(Take('+'))v+=Term();else if(Take('-'))v-=Term();else return v;}}private decimal Term(){var v=Factor();while(true){Skip();if(Take('*'))v*=Factor();else if(Take('/')){var d=Factor();if(d==0)throw new DivideByZeroException("Payroll formula divided by zero.");v/=d;}else return v;}}private decimal Factor(){Skip();if(Take('(')){var v=Expression();if(!Take(')'))throw Error();return v;}if(Take('-'))return-Factor();var start=_i;while(_i<text.Length&&(char.IsLetterOrDigit(text[_i])||text[_i] is '_' or '.'))_i++;if(start==_i)throw Error();var token=text[start.._i];if(decimal.TryParse(token,NumberStyles.Number,CultureInfo.InvariantCulture,out var number))return number;if(values.TryGetValue(token,out var value))return value;throw new InvalidOperationException($"Unknown payroll formula variable '{token}'.");}public void End(){Skip();if(_i!=text.Length)throw Error();}private bool Take(char c){Skip();if(_i<text.Length&&text[_i]==c){_i++;return true;}return false;}private void Skip(){while(_i<text.Length&&char.IsWhiteSpace(text[_i]))_i++;}private Exception Error()=>new InvalidOperationException($"Invalid payroll formula near position {_i}.");}
+}

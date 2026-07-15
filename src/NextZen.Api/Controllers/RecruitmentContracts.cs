@@ -1,0 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+namespace NextZen.Api.Controllers;
+public sealed record RequisitionRequest(Guid CompanyId,Guid? BranchId,Guid DepartmentId,Guid DesignationId,Guid? EmploymentTypeId,Guid HiringManagerEmployeeId,Guid? RecruiterUserId,[Required]string RequestType,[Required]string PositionTitle,int VacancyCount,string RequiredSkills,decimal MinimumExperienceYears,decimal MaximumExperienceYears,decimal? MinimumSalary,decimal? MaximumSalary,DateOnly TargetJoiningDate,[Required]string BusinessJustification);
+public sealed record RequisitionDecisionRequest([Required]string Decision,string? Reason);
+public sealed record JobOpeningRequest(Guid RequisitionId,Guid? BranchId,Guid DepartmentId,Guid DesignationId,Guid? EmploymentTypeId,Guid? WorkLocationId,Guid HiringManagerEmployeeId,Guid? RecruiterUserId,[Required]string Title,[Required]string Description,string Responsibilities,string RequiredQualifications,string RequiredSkills,decimal MinimumExperienceYears,decimal MaximumExperienceYears,decimal? MinimumSalary,decimal? MaximumSalary,bool ShowSalaryPublicly,int VacancyCount,string Visibility,DateOnly OpensOn,DateOnly? ClosesOn);
+public sealed record CandidateCreateRequest([Required]string FirstName,[Required]string LastName,[EmailAddress]string Email,[Required]string Mobile,string Source,bool ConsentGiven,Guid? JobOpeningId,string CurrentLocation,string PreferredLocation,decimal ExperienceYears,string? CurrentEmployer,decimal? CurrentSalary,decimal? ExpectedSalary,int NoticePeriodDays,string Skills);
+public sealed record StageTransitionRequest(Guid StageId,string? Comment,string? Reason);
+public sealed record InterviewRequest(Guid ApplicationId,Guid RoundId,DateTimeOffset StartsAt,DateTimeOffset EndsAt,[Required]string TimeZoneId,[Required]string Mode,string? LocationOrMeetingLink,IReadOnlyList<Guid> PanelUserIds);
+public sealed record InterviewFeedbackRequest(string ScoresJson,decimal OverallRating,[Required]string Feedback,[Required]string Recommendation);
+public sealed record AssessmentResultRequest(decimal Score,string? EvaluationNotes);
+public sealed record OfferRequest(Guid ApplicationId,Guid OfferTemplateId,Guid DesignationId,Guid DepartmentId,Guid? BranchId,Guid? WorkLocationId,Guid? EmploymentTypeId,Guid? ReportingManagerEmployeeId,decimal AnnualCompensation,int ProbationMonths,DateOnly ProposedJoiningDate,DateOnly ValidUntil,string TermsJson);
+public sealed record OfferResponseRequest([Required]string Response,[Required]string Token,string? Reason);
+public sealed record PreJoiningRequest(string PersonalDetails,string Address,string EmergencyContacts,string BankDetails,string TaxDetails,bool PolicyAcknowledged);
+public sealed record OnboardingTaskRequest([Required]string Category,[Required]string Title,Guid? OwnerUserId,DateOnly DueDate,Guid? DependsOnTaskId);
+public sealed record BackgroundVerificationRequest([Required]string VerificationType,string Status,string? VendorReference,DateOnly? SubmittedDate,DateOnly? CompletionDate,string? Result,string? Remarks,string? ReportStorageName,bool ExceptionApproved,DateTimeOffset? RetainUntilUtc);
+public sealed record ReferralRequest(Guid CandidateId,Guid JobOpeningId,string? Notes);

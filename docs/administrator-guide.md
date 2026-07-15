@@ -1,0 +1,2 @@
+# Administrator guide
+Create tenants, companies, locations, roles and permission grants before importing employees. Configure tenant time zone, branding, feature flags, approval workflows, payroll/learning/enterprise settings and API integrations. Review audit events, failed webhooks, backups, expiring licenses/certifications and health endpoints daily. Restore operations require explicit approval and a documented maintenance window.

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NextZen.Infrastructure/NextZen.Infrastructure.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Identity/NextZen.Modules.Identity.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Organization/NextZen.Modules.Organization.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Employees/NextZen.Modules.Employees.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Audit/NextZen.Modules.Audit.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Attendance/NextZen.Modules.Attendance.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Payroll/NextZen.Modules.Payroll.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Recruitment/NextZen.Modules.Recruitment.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Performance/NextZen.Modules.Performance.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Learning/NextZen.Modules.Learning.csproj" />
+    <ProjectReference Include="../Modules/NextZen.Modules.Enterprise/NextZen.Modules.Enterprise.csproj" />
+  </ItemGroup>
+</Project>

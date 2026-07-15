@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../NextZen.Shared/NextZen.Shared.csproj" />
+  </ItemGroup>
+</Project>
